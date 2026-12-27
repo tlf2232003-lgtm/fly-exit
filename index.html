@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>FlyExit — Offline Fly.io 2027 Region Consolidation Auditor</title>
+  <meta name="description" content="Audit fly.toml, Terraform, CI workflows, and volume lists offline for Fly.io's 2027 17-to-6 region consolidation (Jan 15 Managed Postgres, Feb 1 workloads). 100% local, zero uploads." />
+  <link rel="canonical" href="https://tlf2232003-lgtm.github.io/fly-exit/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="FlyExit — Offline Fly.io 2027 Region Consolidation Auditor" />
+  <meta property="og:description" content="Scan fly.toml, Terraform, and CI files locally for Fly.io's 11 retiring regions (Jan 15 Managed Postgres, Feb 1 workloads). Separates EU-internal moves from cross-border data residency risks." />
+  <meta property="og:url" content="https://tlf2232003-lgtm.github.io/fly-exit/" />
+  <meta property="og:image" content="https://tlf2232003-lgtm.github.io/fly-exit/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="FlyExit — Offline Fly.io 2027 Region Consolidation Auditor" />
+  <meta name="twitter:description" content="Scan fly.toml, Terraform, and CI files locally for Fly.io's 11 retiring regions (Jan 15 Managed Postgres, Feb 1 workloads). Separates EU-internal moves from cross-border data residency risks." />
+  <meta name="twitter:image" content="https://tlf2232003-lgtm.github.io/fly-exit/og-image.png" />
+  <link rel="stylesheet" href="assets/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "FlyExit",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web Browser (100% Offline Local)",
+        "url": "https://tlf2232003-lgtm.github.io/fly-exit/",
+        "description": "100% offline fly.toml, Terraform, and CI config auditor for Fly.io's 2027 17-to-6 region consolidation (Managed Postgres Jan 15, remaining workloads Feb 1, complete by end of March 2027).",
+        "offers": { "@type": "Offer", "price": "19", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Will all Fly.io apps go offline or require manual migration during the 2027 consolidation?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Fly.io supports automatic migration for standard workloads (Managed Postgres migrations start Jan 15, 2027; remaining workloads start Feb 1, 2027; expected to finish by end of March 2027). Manual review mainly matters for region-specific app logic, mounted Volumes, latency-sensitive routing, or cross-border data residency."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do ams, arn, and cdg moving to fra break EU GDPR residency?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. ams (Amsterdam), arn (Stockholm), and cdg (Paris) all consolidate into fra (Frankfurt), remaining within the EU. Cross-border jurisdiction shifts apply to syd -> sin (Australia), yyz -> iad (Canada), gru -> sjc (Brazil), and jnb -> fra (South Africa), or apps bound by single-country residency rules."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="container">
+    <div class="card hero">
+      <div class="badge-row">
+        <span class="badge accent">100% Local &middot; Zero Upload &middot; CSP connect-src 'none'</span>
+        <span class="badge warn">Managed Postgres: Jan 15, 2027 (19d) &middot; Workloads: Feb 1, 2027 (36d)</span>
+        <span class="badge">Zero Tokens &middot; Zero Unverified Affiliates</span>
+      </div>
+      <h1>FlyExit: Offline Fly.io 2027 Region Consolidation Auditor</h1>
+      <p class="lead">Offline <code>fly.toml</code>, Terraform, and CI workflow auditor for Fly.io's <strong>2027 region consolidation (17 &rarr; 6 retained regions: <code>sjc</code>, <code>iad</code>, <code>lhr</code>, <code>fra</code>, <code>sin</code>, <code>nrt</code>)</strong>. Maps all 11 closing regions, flags Managed Postgres &amp; Volumes, separates cross-border vs. intra-EU moves, and drafts patched <code>fly.toml</code> updates.</p>
+      <div class="alert warn">
+        <strong>Honest Scope Guardrail:</strong> Fly.io provides <strong>automatic migration</strong> for standard workloads (expected completion by end of March 2027) — apps do not automatically break or require full manual re-deployment. Focus manual review on region-pinned logic, mounted Volumes, latency-sensitive routes, Managed Postgres (Jan 15), and cross-border residency (<code>syd</code>, <code>yyz</code>, <code>gru</code>, <code>jnb</code>). Note: <code>ams</code>/<code>arn</code>/<code>cdg</code> &rarr; <code>fra</code> stays inside the EU.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. Offline <code>fly.toml</code>, Terraform &amp; CI Region Scanner</h2>
+      <p class="muted">Paste or load <code>fly.toml</code>, <code>*.tf</code>, GitHub Actions YAML, or volume lists. Pasted Fly tokens (<code>FlyV1</code>, <code>fo1_*</code>, <code>Bearer</code>) are auto-redacted before display or export.</p>
+      <div class="btn-row" style="margin-bottom: 10px;">
+        <button type="button" class="primary" id="btnLoadSample">Load Sample fly.toml + CI</button>
+        <button type="button" id="btnClearFiles">Clear</button>
+        <label class="file-btn">Load Local Files (.toml, .tf, .yml, .yaml, .json, .txt)<input type="file" id="fileInput" multiple /></label>
+      </div>
+      <div id="fileStatus" class="muted" style="margin-bottom: 8px;"></div>
+      <label for="codeInput">Paste fly.toml, Terraform, CI YAML, or fly volumes list output</label>
+      <textarea id="codeInput" rows="10" placeholder="Paste fly.toml, Terraform, or CI workflow here..."></textarea>
+
+      <div class="kpi-grid" id="scanKpiGrid" style="margin-top: 14px;"></div>
+
+      <div class="table-wrap" style="margin-top: 14px;">
+        <table>
+          <thead>
+            <tr>
+              <th>File : Line</th>
+              <th>Residency / Scope</th>
+              <th>Closing Region &rarr; Target</th>
+              <th>Snippet (Redacted)</th>
+              <th>Action Note</th>
+            </tr>
+          </thead>
+          <tbody id="findingsBody">
+            <tr><td colspan="5" class="muted">Paste configs or click "Load Sample fly.toml + CI" to run the offline scan.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Suggested Patched Config Preview &amp; Official 11-Region Map</h2>
+      <p class="muted">Auto-maps closing region codes in your pasted text to Fly.io's official 2026-12-10 Changelog destinations (review before applying):</p>
+      <pre id="patchedPreview" class="mono" style="padding: 12px; background: rgba(15,23,42,0.7); border-radius: 8px; overflow-x: auto; font-size: 12px; max-height: 260px;"></pre>
+
+      <div class="table-wrap" style="margin-top: 14px;">
+        <table>
+          <thead><tr><th>Closing Region(s)</th><th>Official Destination</th><th>Jurisdiction Classification</th><th>Timeline</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">syd</td><td class="mono">sin</td><td><span class="pill billable">Cross-Border (AU &rarr; SG)</span></td><td>Postgres Jan 15 / Workloads Feb 1</td></tr>
+            <tr><td class="mono">yyz</td><td class="mono">iad</td><td><span class="pill billable">Cross-Border (CA &rarr; US)</span></td><td>Postgres Jan 15 / Workloads Feb 1</td></tr>
+            <tr><td class="mono">gru</td><td class="mono">sjc</td><td><span class="pill billable">Cross-Border (BR &rarr; US)</span></td><td>Postgres Jan 15 / Workloads Feb 1</td></tr>
+            <tr><td class="mono">jnb</td><td class="mono">fra</td><td><span class="pill billable">Cross-Border (ZA &rarr; DE/EU)</span></td><td>Postgres Jan 15 / Workloads Feb 1</td></tr>
+            <tr><td class="mono">ams, arn, cdg</td><td class="mono">fra</td><td><span class="pill free">Intra-EU (Remains in EU; check single-country rules only)</span></td><td>Postgres Jan 15 / Workloads Feb 1</td></tr>
+            <tr><td class="mono">dfw, ord, ewr</td><td class="mono">iad</td><td><span class="pill batch">US Domestic Consolidation</span></td><td>Postgres Jan 15 / Workloads Feb 1</td></tr>
+            <tr><td class="mono">lax</td><td class="mono">sjc</td><td><span class="pill batch">US Domestic Consolidation</span></td><td>Postgres Jan 15 / Workloads Feb 1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Pro Offline Multi-Repo &amp; Runbook Pack</h2>
+      <div class="badge-row" style="margin-bottom: 10px;">
+        <span class="badge accent" id="proPriceBadge">Pro $19 one-time</span>
+        <span class="badge">Offline Patched fly.toml, Runbook (.md), JSON &amp; .ics Exports</span>
+      </div>
+      <p class="muted" id="proStatus">Enter unlock code (FLYX-PRO-XXXX) to export redacted Markdown runbooks, JSON inventories, patched fly.toml drafts, and the Jan 15 / Feb 1 / Mar 31 2027 calendar (.ics).</p>
+      <div class="btn-row" id="proUnlockRow" style="margin-bottom: 10px;">
+        <input type="text" id="unlockCode" placeholder="FLYX-PRO-XXXX" style="max-width: 220px;" />
+        <button type="button" class="primary" id="btnUnlockPro">Unlock Pro</button>
+        <a id="checkoutLink" href="https://soldevtools.sell.app" target="_blank" rel="noopener" class="file-btn">Get Pro Offline Pack</a>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btnExportMd" disabled>Export Migration Runbook (.md)</button>
+        <button type="button" id="btnExportJson" disabled>Export Audit JSON (.json)</button>
+        <button type="button" id="btnExportIcs" disabled>Export 2027 Deadlines (.ics)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Official Primary Source</h2>
+      <ul class="muted">
+        <li><a href="https://fly.io/changelog/2027-region-consolidation/" target="_blank" rel="noopener">Fly.io Changelog (2026-12-10) — 2027 Region Consolidation (17 &rarr; 6 regions)</a></li>
+      </ul>
+      <p class="muted" id="affiliateDisclosure" style="margin-top: 10px;"></p>
+    </div>
+  </div>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/affiliates.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
